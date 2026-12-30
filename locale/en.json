@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RM Protocol Workbench",
+    "description": "Paste RoboMaster lower-computer HEX frames and decode them with the real rm_comm_validator Python parser, including structured fields and validation results."
+  }
+}

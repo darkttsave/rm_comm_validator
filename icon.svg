@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" role="img" aria-label="RM protocol workbench">
+  <rect x="1" y="1" width="22" height="22" rx="5" fill="#1F2A44"/>
+  <path d="M6 8.5h5M6 12h8M6 15.5h4" stroke="#8FB4FF" stroke-width="1.7" stroke-linecap="round"/>
+  <path d="M16.5 5.5l3 3-3 3M16.5 12.5l3 3-3 3" fill="none" stroke="#4D8DFF" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

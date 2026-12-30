@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "RM 协议工作台",
+    "description": "粘贴 RoboMaster 下位机 HEX 帧，用 rm_comm_validator 的真实 Python 解析代码解码字段并显示校验结果。"
+  }
+}

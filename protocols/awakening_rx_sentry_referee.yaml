@@ -1,0 +1,135 @@
+# Protocol overlay for the Harness RM workbench (not part of rm_comm_validator).
+# Source (read-only reference): /home/lzy/opensource/rm_AWAKENING/src/tasks/base/packet_typedef_receive.hpp::SentryRefereeReceive
+# The original struct is __attribute__((packed)), little-endian (x86 host).
+# IMPORTANT: the AWAKENING serial link has NO frame header, NO length field and NO CRC;
+# Receive*::create() only accepts a chunk whose size == sizeof(struct) and data[0] == ID.
+# The workbench adaptation uses data[0] (the command ID) as SerialFramer's sync byte and
+# frame_length = sizeof(struct). This resynchronises a byte stream but cannot detect
+# corruption inside a frame; no checksum exists in the source.
+metadata:
+  name: "AWAKENING 哨兵 RX Referee (0x05)"
+transport:
+  type: serial
+  port: null
+  baudrate: 115200
+  bytesize: 8
+  parity: none
+  stopbits: 1
+  timeout_ms: 20
+  header: "05"
+messages:
+  - name: sentry_referee_receive
+    direction: rx
+    frame_length: 46
+    description: "WUST AWAKENING sentry referee/multi-robot state (SentryRefereeReceive, ID 0x05, 46 bytes); packed, no CRC."
+    fields:
+      - name: cmd_ID
+        offset: 0
+        type: uint8
+        enum:
+          5: SENTRY_REFEREE_RECEIVE
+      - name: robo_id
+        offset: 1
+        type: uint8
+      - name: current_hp
+        offset: 2
+        type: uint16
+        endian: little
+      - name: max_hp
+        offset: 4
+        type: uint16
+        endian: little
+      - name: allowance_bullets
+        offset: 6
+        type: uint16
+        endian: little
+      - name: fort_allowance_bullets
+        offset: 8
+        type: uint16
+        endian: little
+      - name: current_pose
+        offset: 10
+        type: uint8
+        enum:
+          1: ATTACK
+          2: DEFENSE
+          3: MOVE
+      - name: game_time
+        offset: 11
+        type: int32
+        endian: little
+      - name: ally_outpost_hp
+        offset: 15
+        type: uint16
+        endian: little
+      - name: ally_base_hp
+        offset: 17
+        type: uint16
+        endian: little
+      - name: ally_outpost_occ_state
+        offset: 19
+        type: uint8
+        enum:
+          0: UNOCCUPIED
+          1: ALLY
+          2: OPPONENT
+          3: BOTH
+      - name: ally_fort_occ_state
+        offset: 20
+        type: uint8
+        enum:
+          0: UNOCCUPIED
+          1: ALLY
+          2: OPPONENT
+          3: BOTH
+      - name: enemy_outpost_active
+        offset: 21
+        type: uint8
+      - name: opponent_hero_position_x
+        offset: 22
+        type: uint16
+        endian: little
+      - name: opponent_hero_position_y
+        offset: 24
+        type: uint16
+        endian: little
+      - name: opponent_engineer_position_x
+        offset: 26
+        type: uint16
+        endian: little
+      - name: opponent_engineer_position_y
+        offset: 28
+        type: uint16
+        endian: little
+      - name: opponent_infantry_3_position_x
+        offset: 30
+        type: uint16
+        endian: little
+      - name: opponent_infantry_3_position_y
+        offset: 32
+        type: uint16
+        endian: little
+      - name: opponent_infantry_4_position_x
+        offset: 34
+        type: uint16
+        endian: little
+      - name: opponent_infantry_4_position_y
+        offset: 36
+        type: uint16
+        endian: little
+      - name: opponent_aerial_position_x
+        offset: 38
+        type: uint16
+        endian: little
+      - name: opponent_aerial_position_y
+        offset: 40
+        type: uint16
+        endian: little
+      - name: opponent_sentry_position_x
+        offset: 42
+        type: uint16
+        endian: little
+      - name: opponent_sentry_position_y
+        offset: 44
+        type: uint16
+        endian: little

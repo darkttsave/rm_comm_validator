@@ -1,0 +1,95 @@
+# Protocol overlay for the Harness RM workbench (not part of rm_comm_validator).
+# Source (read-only reference): /home/lzy/opensource/rm_AWAKENING/src/tasks/base/packet_typedef_receive.hpp::ReceiveRobotData
+# The original struct is __attribute__((packed)), little-endian (x86 host).
+# IMPORTANT: the AWAKENING serial link has NO frame header, NO length field and NO CRC;
+# Receive*::create() only accepts a chunk whose size == sizeof(struct) and data[0] == ID.
+# The workbench adaptation uses data[0] (the command ID) as SerialFramer's sync byte and
+# frame_length = sizeof(struct). This resynchronises a byte stream but cannot detect
+# corruption inside a frame; no checksum exists in the source.
+metadata:
+  name: "AWAKENING 自瞄 RX RobotData (0x02)"
+transport:
+  type: serial
+  port: null
+  baudrate: 115200
+  bytesize: 8
+  parity: none
+  stopbits: 1
+  timeout_ms: 20
+  header: "02"
+messages:
+  - name: receive_robot_data
+    direction: rx
+    frame_length: 59
+    description: "WUST AWAKENING gimbal/robot state packet (ReceiveRobotData, ID 0x02, 59 bytes); packed, no CRC."
+    fields:
+      - name: cmd_ID
+        offset: 0
+        type: uint8
+        enum:
+          2: RECEIVE_ROBOT_DATA
+      - name: time_stamp_pc
+        offset: 1
+        type: uint32
+        endian: little
+      - name: time_stamp_receive_micro
+        offset: 5
+        type: uint32
+        endian: little
+      - name: time_stamp_send_micro
+        offset: 9
+        type: uint32
+        endian: little
+      - name: yaw
+        offset: 13
+        type: float32
+        endian: little
+      - name: pitch
+        offset: 17
+        type: float32
+        endian: little
+      - name: roll
+        offset: 21
+        type: float32
+        endian: little
+      - name: yaw_vel
+        offset: 25
+        type: float32
+        endian: little
+      - name: pitch_vel
+        offset: 29
+        type: float32
+        endian: little
+      - name: roll_vel
+        offset: 33
+        type: float32
+        endian: little
+      - name: v_x
+        offset: 37
+        type: float32
+        endian: little
+      - name: v_y
+        offset: 41
+        type: float32
+        endian: little
+      - name: v_z
+        offset: 45
+        type: float32
+        endian: little
+      - name: bullet_speed
+        offset: 49
+        type: float32
+        endian: little
+      - name: detect_color
+        offset: 53
+        type: uint8
+        enum:
+          0: Red
+          1: Blue
+      - name: shutdown
+        offset: 54
+        type: uint8
+      - name: bullet_count
+        offset: 55
+        type: uint32
+        endian: little

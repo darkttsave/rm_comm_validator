@@ -1,0 +1,14 @@
+# RM communication protocol workbench — bundle patch.
+#
+# Inserts the Host half (parse route) into the profile's Cordis tree. The
+# Client half is declared through package.json's `dsh.client` section.
+#
+# repoPath is optional: the bundle ships a read-only rm_comm_validator runtime
+# snapshot under vendor/rm_comm_validator and uses it by default. Set repoPath
+# only when you want to parse with a different local checkout, e.g.
+#   repoPath: /absolute/path/to/rm_comm_validator
+- insert:
+    - id: rm-comm-validator
+      name: '@local/rm-comm-validator-workbench-v4'
+      config:
+        pythonPath: python3

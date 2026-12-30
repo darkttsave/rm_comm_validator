@@ -1,0 +1,98 @@
+# DART-COMM-T0.71 陀螺仪 Yaw 与扳机编码器反馈（电控 → 视觉，RX）
+#
+# 状态：讨论稿 T0.71；尚未完成电控实机双端验证。
+# 协议参考：DART-COMM-T0.71_陀螺仪Yaw与扳机编码器反馈_讨论稿.md
+#
+# UART: 115200, 8N1。多字节小端；float32 为 IEEE 754；int32 为补码。
+# CRC16: init 0xFFFF, reflected poly 0x8408, no final xor, 低字节先发送；
+#        覆盖帧头至 CRC 前全部字节（0x5B 为字节 0-10）。
+#        与视觉仓库 io/serial/CRC16.cpp 一致（不能换成 Modbus/CCITT-FALSE）。
+#
+# 0x5B 周期反馈帧（13B）：
+#   0      sof (0x5B)
+#   1-4    current_yaw_deg        float32 LE, 单位 °, 范围 [-180, 180]
+#          （电控 IMU 姿态解算 Yaw；不是电机编码器角/控制目标角）
+#   5-8    trigger_encoder_count  int32 LE, 电控已处理零点的编码器计数
+#          （保留符号，完整 int32；不是已标定的 mm 位移）
+#   9      valid_flags            bit0 Yaw 有效, bit1 扳机编码器有效, bit2-7 保留 0
+#   10     control_state          0 PREPARE, 1 VISION_GUIDE, 2 READY, 3 FIRING
+#   11-12  crc16                  uint16 LE
+#
+# 本工具只接收 0x5B；不发送 0x5A 转向指令（16B）、不使用 0x5D 事件帧。
+# 0x5A（视觉→电控，16B）与 0x5C（预留，12B）不在本工作台发送/接收。
+#
+# 参考 CRC 对照向量（讨论稿 2.3 节，已用本仓库算法复核）：
+#   A: 5B 00 80 07 C3 C0 43 19 01 03 02 27 0D
+#      Yaw=-135.5°, trigger_encoder_count=18432960, valid_flags=0x03,
+#      control_state=READY(2), CRC=0x0D27
+#   B: 5B 00 00 34 C3 00 2D 31 01 03 02 5B 03
+#      Yaw=-180°, trigger_encoder_count=20000000, valid_flags=0x03,
+#      control_state=READY(2), CRC=0x035B
+#
+# 注意：0x5B 与旧版 13B 帧长相同，但扳机字段由 float32 改为 int32；
+# 新旧软件不能只靠帧长区分语义，切换协议版本须显式配置。
+#
+# 这里不启用 transport.frame_validation：本协议除帧头/CRC 外还有 Yaw 范围、
+# valid_flags、control_state 等业务校验；作为验证工具应把这些不合规帧显示为
+# FAIL 供联调定位，而不是在拆帧阶段整帧丢弃。坏 CRC 帧同样会显示 CRC16 FAIL。
+
+metadata:
+  name: "DART COMM T0.71 (Dart Gimbal Serial)"
+
+transport:
+  type: serial
+  port: null
+  baudrate: 115200
+  bytesize: 8
+  parity: none
+  stopbits: 1
+  timeout_ms: 20
+  header: "5B"
+
+messages:
+  - name: dart_comm_t071_feedback
+    direction: rx
+    frame_length: 13
+    description: "DART-COMM-T0.71 电控周期反馈：IMU Yaw + 扳机编码器（RX only）"
+    fields:
+      - name: sof
+        offset: 0
+        type: uint8
+        enum:
+          91: SOF_0X5B
+      - name: current_yaw_deg
+        offset: 1
+        type: float32
+        endian: little
+      - name: trigger_encoder_count
+        offset: 5
+        type: int32
+        endian: little
+      - name: valid_flags
+        offset: 9
+        type: uint8
+        enum:
+          0: NO_VALID_FEEDBACK
+          1: YAW_VALID
+          2: ENCODER_VALID
+          3: BOTH_VALID
+      - name: control_state
+        offset: 10
+        type: uint8
+        enum:
+          0: PREPARE
+          1: VISION_GUIDE
+          2: READY
+          3: FIRING
+      - name: crc16
+        offset: 11
+        type: uint16
+        endian: little
+    validators:
+      # Yaw 单位 °，范围 [-180, 180]；NaN 比较为 False，会显示 YAW_RANGE FAIL。
+      - type: range
+        fields: [current_yaw_deg, "-180", "180"]
+      # valid_flags/control_state 的 enum 同时把保留位非 0 的值判为 FAIL
+      # （valid_flags 仅 0-3 合法，bit2-7 必须为 0）。
+      - type: crc16
+        fields: [robomaster_crc16, "offset:11"]

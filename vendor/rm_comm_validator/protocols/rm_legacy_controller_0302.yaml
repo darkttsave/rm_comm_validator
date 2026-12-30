@@ -1,0 +1,84 @@
+# RoboMaster 2026 legacy custom controller 0x0302 - serial RX profile
+#
+# Legacy custom-controller frame sent by the controller over UART to the
+# robot-side host (receive-only here; this tool never sends control frames).
+#
+# Frame layout (39 bytes total, little-endian multi-byte fields):
+#   offset 0      : SOF, fixed 0xA5
+#   offset 1-2    : data length (uint16 LE) = 30 = payload byte count
+#   offset 3      : sequence number (uint8, sender-defined)
+#   offset 4      : CRC8 over bytes 0-3, init 0xFF, reflected poly 0x8C
+#   offset 5-6    : command ID (uint16 LE) = 0x0302
+#   offset 7-36   : payload, 30 raw bytes (no business conversion)
+#   offset 37-38  : CRC16 over bytes 0-36 (uint16 LE), init 0xFFFF,
+#                   reflected poly 0x8408
+#
+# Header CRC8 is verified over bytes 0-3 before the body is accepted.
+# frame_validation: reject any candidate frame that fails the checks declared
+# in validators and resynchronize from the next 0xA5 byte. This matters because
+# the protocol has a single-byte header and 0xA5 may legitimately appear inside
+# the payload.
+#
+# Reference implementation: rm_EGA CustomControllerParser (software-verified).
+# Independent test vector:
+#   A5 1E 00 42 87 02 03 | 00..1D (30B payload) | 6D AE
+
+metadata:
+  name: "RM Legacy Controller 0x0302 (Serial)"
+
+transport:
+  type: serial
+  # Port is selected at runtime via Web UI
+  port: null
+  baudrate: 115200
+  bytesize: 8
+  parity: none
+  stopbits: 1
+  timeout_ms: 20
+  header: "A5"
+  frame_validation: true
+
+messages:
+  - name: legacy_controller_0302
+    direction: rx
+    frame_length: 39
+    description: "RoboMaster 2026 legacy custom controller 0x0302 (RX only)"
+    fields:
+      - name: sof
+        offset: 0
+        type: uint8
+        enum:
+          165: SOF_0XA5
+      - name: data_length
+        offset: 1
+        type: uint16
+        endian: little
+      - name: seq
+        offset: 3
+        type: uint8
+      - name: crc8
+        offset: 4
+        type: uint8
+      - name: cmd_id
+        offset: 5
+        type: uint16
+        endian: little
+      - name: payload
+        offset: 7
+        type: bytes
+        length: 30
+      - name: crc16
+        offset: 37
+        type: uint16
+        endian: little
+    validators:
+      # Payload byte count must match the declared data length.
+      - type: fixed_value
+        fields: [data_length, "30"]
+      # Command ID must be exactly 0x0302.
+      - type: fixed_value
+        fields: [cmd_id, "0x0302"]
+      - type: crc8
+        fields: [robomaster_crc8, "offset:4"]
+      - type: crc16
+        fields: [robomaster_crc16, "offset:37"]
